@@ -3,3 +3,4 @@ const ROLES = {
     PROJECT_MANAGER: 'project_manager',
     TEAM_MEMBER: 'team_member'
 };
+module.exports = { ROLES };

@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const bcrypt = require('bcrypt');
 const ROLES = require('../constants/roles');
 
 const userSchema = new mongoose.Schema({
@@ -64,7 +65,18 @@ const userSchema = new mongoose.Schema({
     {
         timestamps: true
     }
-)
-
-
+);
+userSchema.pre('save', async function () {
+    if (!this.isModified('password')) {
+        return;
+    }
+    const salt = await bcrypt.genSalt(10);
+    this.password = await bcrypt.hash(this.password, salt);
+});
+userSchema.methods.comparePassword = async function (password) {
+    return bcrypt.compare(
+        password,//plain password from user
+        this.password//hashed password from db
+    );
+}
 module.exports = mongoose.model('User', userSchema);
