@@ -1,10 +1,41 @@
+const AppError = require('../utils/AppError');
+
+const handleValidationError = (err) => {
+    const message = Object.values(err.errors)
+        .map(error => error.message)
+        .join(", ");
+    return new AppError(message, 400);
+};
+
+const handleDuplicateError = (err) => {
+    const field = Object.keys(err.keyValue)[0];
+    const message = `${field} already exists`;
+    return new AppError(message, 409);
+};
+
+const handleCastError = (err) => {
+    const message = `Invalid ${err.path}: ${err.value}`;
+    return new AppError(message, 400);
+};
 const errorHandler = (err, req, res, next) => {
-    const statusCode = err.statusCode || 500;
-    const status = err.status || 'error';
-    res.status(statusCode).json({
+    console.error(err);
+    if (err.name === "ValidationError") {
+        err = handleValidationError(err);
+    } else if (err.code === 11000) {
+        err = handleDuplicateError(err);
+    } else if (err.name === "CastError") {
+        err = handleCastError(err);
+    }
+    err.statusCode = err.statusCode || 500;
+    err.status = err.status || 'error';
+    const response = {
         success: false,
-        status,
+        status: err.status,
         message: err.message
-    })
+    };
+    if (process.env.NODE_ENV === "development") {
+        response.stack = err.stack;
+    }
+    res.status(err.statusCode).json(response);
 }
 module.exports = errorHandler;
