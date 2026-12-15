@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const notFound = require('./middlewares/notFound');
 const errorHandler = require("./middlewares/errorHandler");
 
 const app = express();
@@ -13,7 +14,6 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan('dev'));
-
 // Routes goes here
 app.get('/api/health', (req, res) => {
     res.json({
@@ -22,6 +22,8 @@ app.get('/api/health', (req, res) => {
         version: 'v1'
     })
 })
+// Handle unknown routes
+app.use(notFound);
 // Error handling middleware 
 app.use(errorHandler);
 module.exports = app;
