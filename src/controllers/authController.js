@@ -2,6 +2,7 @@ const asyncHandler = require("../utils/asyncHandler");
 const User = require("../models/User");
 const AppError = require("../utils/AppError");
 const { generateAccessToken, generateRefreshToken } = require("../utils/jwt");
+const isValidEmail = require("../utils/validateEmail");
 const sanitizeUser = require("../utils/sanitizeUser");
 
 const register = asyncHandler(async (req, res) => {
@@ -33,9 +34,41 @@ const register = asyncHandler(async (req, res) => {
     })
 })
 const login = asyncHandler(async (req, res) => {
+    const { email, password } = req.body;
+    const normalizedEmail = email?.trim()?.toLowerCase();
+    const trimmedPassword = password?.trim();
+    if (!normalizedEmail || !trimmedPassword) {
+        throw new AppError('Invalid login details', 400);
+    }
+    if (!isValidEmail(normalizedEmail)) {
+        throw new AppError("Please provide a valid email address", 400);
+    }
+    // verify user and password
+    const user = await User.findOne({ email: normalizedEmail }).select('+password');
+    if (!user) {
+        throw new AppError('Invalid email or password', 401);
+    }
+    const isMatch = await user.comparePassword(trimmedPassword);
+    if (!isMatch) {
+        throw new AppError('Invalid email or password', 401);
+    }
+    if (!user.isActive) {
+        throw new AppError('User account has been disabled', 403);
+    }
+    user.lastLoginAt = new Date();
+    await user.save();
+    // generate tokens
+    const accessToken = generateAccessToken(user);
+    const refreshToken = generateRefreshToken(user);
     res.status(200).json({
-        success: true
-    })
+        success: true,
+        message: 'User logged in successfully',
+        data: {
+            user: sanitizeUser(user),
+            accessToken,
+            refreshToken
+        }
+    });
 })
 const refresh = asyncHandler(async (req, res) => {
     res.status(200).json({
