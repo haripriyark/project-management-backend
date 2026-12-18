@@ -17,6 +17,11 @@ const handleCastError = (err) => {
     const message = `Invalid ${err.path}: ${err.value}`;
     return new AppError(message, 400);
 };
+
+const handleTokenError = (err) => {
+    const message = `Invalid or expired token`;
+    return new AppError(message, 401);
+}
 const errorHandler = (err, req, res, next) => {
     console.error(err);
     if (err.name === "ValidationError") {
@@ -25,6 +30,10 @@ const errorHandler = (err, req, res, next) => {
         err = handleDuplicateError(err);
     } else if (err.name === "CastError") {
         err = handleCastError(err);
+    } else if (
+        err.name === "JsonWebTokenError" ||
+        err.name === "TokenExpiredError") {
+        err = handleTokenError(err);
     }
     err.statusCode = err.statusCode || 500;
     err.status = err.status || 'error';
