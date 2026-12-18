@@ -105,9 +105,21 @@ const refresh = asyncHandler(async (req, res) => {
     })
 })
 const logout = asyncHandler(async (req, res) => {
+    const { id } = req.user;
+    const user = await User.findById(id);
+    if (!user) {
+        throw new AppError('User not found', 404);
+    }
+    if (!user.isActive) {
+        throw new AppError('User account has been disabled', 403);
+    }
+    // invalidate refresh token
+    user.refreshTokenVersion += 1;
+    await user.save();
     res.status(200).json({
-        success: true
-    })
+        success: true,
+        message: 'User logged out successfully'
+    });
 })
 const getCurrentUser = asyncHandler(async (req, res) => {
     res.status(200).json({
