@@ -14,14 +14,18 @@ const generateAccessToken = (user) => {
 const generateRefreshToken = (user) => {
     return jwt.sign({
         userId: user._id,
-        role: user.role
+        refreshTokenVersion: user.refreshTokenVersion
     },
         process.env.JWT_REFRESH_SECRET,
         {
             expiresIn: process.env.JWT_REFRESH_EXPIRES_IN
         });
 };
+const verifyRefreshToken = (refreshToken) => {
+    return jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+}
 module.exports = {
     generateAccessToken,
-    generateRefreshToken
+    generateRefreshToken,
+    verifyRefreshToken
 };

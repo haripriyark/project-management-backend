@@ -1,7 +1,9 @@
 const asyncHandler = require("../utils/asyncHandler");
 const User = require("../models/User");
 const AppError = require("../utils/AppError");
-const { generateAccessToken, generateRefreshToken } = require("../utils/jwt");
+const { generateAccessToken, generateRefreshToken,
+    verifyRefreshToken
+} = require("../utils/jwt");
 const isValidEmail = require("../utils/validateEmail");
 const sanitizeUser = require("../utils/sanitizeUser");
 
@@ -71,8 +73,35 @@ const login = asyncHandler(async (req, res) => {
     });
 })
 const refresh = asyncHandler(async (req, res) => {
+    const { refreshToken } = req.body;
+    if (!refreshToken) {
+        throw new AppError('Token not found', 401);
+    }
+    // verify token
+    const payload = verifyRefreshToken(refreshToken);
+    // find user
+    const user = await User.findById(payload.userId);
+    if (!user) {
+        throw new AppError('Invalid refresh Token', 401);
+    }
+    if (!user.isActive) {
+        throw new AppError('User account has been disabled', 403);
+    }
+    // verify refreshToken version
+    if (user.refreshTokenVersion !== payload.refreshTokenVersion) {
+        throw new AppError('Session is no longer valid. Please log-in again', 401);
+    }
+    // generate tokens
+    const accessToken = generateAccessToken(user);
+    const newRefreshToken = generateRefreshToken(user);
     res.status(200).json({
-        success: true
+        success: true,
+        message: 'Token refreshed successfully',
+        data: {
+            user: sanitizeUser(user),
+            accessToken,
+            refreshToken: newRefreshToken
+        }
     })
 })
 const logout = asyncHandler(async (req, res) => {
