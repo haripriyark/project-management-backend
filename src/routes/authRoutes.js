@@ -12,6 +12,6 @@ router.post('/register', register);
 router.post('/login', login);
 router.post('/refresh', refresh);
 router.post('/logout', authenticate, logout);
-router.get('/me', getCurrentUser);
+router.get('/me', authenticate, getCurrentUser);
 
 module.exports = router;

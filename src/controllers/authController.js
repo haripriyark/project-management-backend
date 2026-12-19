@@ -5,7 +5,7 @@ const { generateAccessToken, generateRefreshToken,
     verifyRefreshToken
 } = require("../utils/jwt");
 const isValidEmail = require("../utils/validateEmail");
-const sanitizeUser = require("../utils/sanitizeUser");
+const buildUserResponse = require("../utils/buildUserResponse");
 
 const register = asyncHandler(async (req, res) => {
     const { name, email, password } = req.body;
@@ -29,7 +29,7 @@ const register = asyncHandler(async (req, res) => {
         success: true,
         message: `${normalizedEmail} registered successfully`,
         data: {
-            user: sanitizeUser(user),
+            user: buildUserResponse(user),
             accessToken,
             refreshToken
         }
@@ -66,7 +66,7 @@ const login = asyncHandler(async (req, res) => {
         success: true,
         message: 'User logged in successfully',
         data: {
-            user: sanitizeUser(user),
+            user: buildUserResponse(user),
             accessToken,
             refreshToken
         }
@@ -98,7 +98,7 @@ const refresh = asyncHandler(async (req, res) => {
         success: true,
         message: 'Token refreshed successfully',
         data: {
-            user: sanitizeUser(user),
+            user: buildUserResponse(user),
             accessToken,
             refreshToken: newRefreshToken
         }
@@ -122,8 +122,22 @@ const logout = asyncHandler(async (req, res) => {
     });
 })
 const getCurrentUser = asyncHandler(async (req, res) => {
+    const { id } = req.user;
+    const user = await User.findById(id);
+    if (!user) {
+        throw new AppError('User not found', 404);
+    }
+    if (!user.isActive) {
+        throw new AppError('User account has been disabled', 403);
+    }
     res.status(200).json({
-        success: true
+        success: true,
+        message: 'User details fetched successfully',
+        data: {
+            user: buildUserResponse(user),
+            profile: user.profile,
+            lastLoginAt: user.lastLoginAt
+        }
     })
 })
 
